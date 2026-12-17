@@ -1,5 +1,6 @@
 import { exec } from "node:child_process";
 import { readFile } from "node:fs";
+
 import { version } from "../../package.json";
 
 console.log(`ConvertX v${version}`);
@@ -102,6 +103,17 @@ if (process.env.NODE_ENV === "production") {
     if (stdout) {
       const ver = stdout.replace("dasel", "").trim().split(/\s+/)[0] || "unknown";
       console.log(`dasel ${ver}`);
+    }
+  });
+
+  exec("oxidocs --version", (error, stdout) => {
+    if (error) {
+      console.error("oxidocs is not installed");
+      return;
+    }
+
+    if (stdout) {
+      console.log(`oxidocs v${stdout.replace("oxidocs", "").trim()}`);
     }
   });
 

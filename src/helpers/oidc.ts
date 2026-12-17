@@ -1,4 +1,5 @@
 import * as client from "openid-client";
+
 import {
   OIDC_CLIENT_ID,
   OIDC_CLIENT_SECRET,
