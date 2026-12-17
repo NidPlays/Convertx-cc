@@ -1,7 +1,19 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+
+import { captureConsole } from "../converters/helpers/converters";
 import { createJob, createUser, db, jobDirs, request, waitFor } from "./helpers/app";
+
+let output: ReturnType<typeof captureConsole>;
+
+beforeEach(() => {
+  output = captureConsole();
+});
+
+afterEach(() => {
+  output.restore();
+});
 
 type JobRow = { status: string; num_files: number };
 type FileRow = { file_name: string; output_file_name: string; status: string };
@@ -126,15 +138,35 @@ describe("POST /convert", () => {
 
     await convertRequest(
       { auth: user.token, jobId: job },
-      { convert_to: "JPG,doesnotexist", file_names: '["photo.png"]' },
+      { convert_to: "JPG,vips", file_names: '["photo.png"]' },
     );
 
     await waitFor(() => jobRow(job).status === "completed");
     // jpg is normalized to jpeg, whose files get the .jpg extension
     expect(fileRows(job)).toEqual([
-      { file_name: "photo.png", output_file_name: "photo.jpg", status: "File type not supported" },
+      { file_name: "photo.png", output_file_name: "photo.jpg", status: "Failed, check logs" },
     ]);
   });
+
+  test.each([
+    ["md,markitDown", '["report.docx"]', "report.md"],
+    ["tex,inkscape", '["diagram.svg"]', "diagram.tex"],
+  ])(
+    "accepts alias target %s when converter lists the canonical extension",
+    async (convertTo, fileNames, wantOutputName) => {
+      const { user, job } = await userWithJob();
+
+      const response = await convertRequest(
+        { auth: user.token, jobId: job },
+        { convert_to: convertTo, file_names: fileNames },
+      );
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(`/results/${job}`);
+      await waitFor(() => jobRow(job).status === "completed");
+      expect(fileRows(job)[0]?.output_file_name).toBe(wantOutputName);
+    },
+  );
 
   test("sanitizes file names so conversions cannot read outside the job directory", async () => {
     const { user, job } = await userWithJob();
@@ -154,10 +186,7 @@ describe("POST /convert", () => {
     ]);
   });
 
-  // BUG: file_names is parsed and indexed before it is validated, so a value that is not a
-  // JSON array ends in a 500 instead of the redirect used for every other invalid input.
-  // Remove `.failing` once convert.tsx validates the parsed value first.
-  test.failing.each([
+  test.each([
     ["is not JSON", "not json"],
     ["is a JSON string", '"a.vcf"'],
   ])("redirects home when file_names %s", async (_, fileNames) => {

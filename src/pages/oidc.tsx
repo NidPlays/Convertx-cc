@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+
 import { Elysia, t } from "elysia";
-import { FIRST_RUN, setFirstRunComplete, userService } from "./user";
+
 import db from "../db/db";
 import { User } from "../db/types";
-import { generateAuthorizationUrl, handleCallback } from "../helpers/oidc";
 import { HTTP_ALLOWED, OIDC_ENABLED, WEBROOT } from "../helpers/env";
+import { generateAuthorizationUrl, handleCallback } from "../helpers/oidc";
+import { FIRST_RUN, setFirstRunComplete, userService } from "./user";
 
 export const oidc = new Elysia()
   .use(userService)

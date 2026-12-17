@@ -4,6 +4,7 @@
 // Or with env vars: OIDC_ISSUER_URL=... OIDC_CLIENT_ID=... bun test-oidc-local.ts
 
 import { randomUUID } from "node:crypto";
+
 import * as client from "openid-client";
 
 // Read from environment variables or use placeholders
