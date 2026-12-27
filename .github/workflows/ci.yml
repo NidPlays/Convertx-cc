@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # tsc, knip, eslint, prettier and xss-scan
+      # type check, knip, bun lint, bun fmt and xss-scan
       - name: Run linting
         run: bun run lint
 
